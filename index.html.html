@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flowfactory Mobile - Painel Operacional</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #f1f5f9; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; }
+        
+        /* ------------------ TELA DE LOGIN OTIMIZADA PARA TELEMÓVEL ------------------ */
+        .login-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: #004687; display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 15px; }
+        .login-box { background: white; padding: 25px 20px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center; }
+        .login-logo { font-size: 26px; font-weight: 900; color: #004687; letter-spacing: 1px; margin-bottom: 5px; }
+        .login-subtitle { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+        .demo-hint { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-size: 12px; text-align: left; color: #166534; line-height: 1.4; }
+
+        /* Header Superior Responsivo */
+        header { background-color: #004687; color: white; padding: 12px 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        header h1 { font-size: 16px; letter-spacing: 0.5px; font-weight: 800; text-align: center; }
+        .header-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+        .select-wrapper { display: flex; flex-direction: column; flex: 1; }
+        .select-custom { background: #002d59; color: white; border: 1px solid #0056b3; padding: 8px 6px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: bold; width: 100%; }
+
+        /* Container Principal Adaptável */
+        .main-container { flex: 1; width: 100%; max-width: 1400px; margin: 15px auto; padding: 0 12px; display: none; }
+        .page { display: none; background: white; padding: 20px 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .page.active { display: block; }
+
+        /* Perfil Estilo Crachá Realista (Responsivo) */
+        .profile-dashboard { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 20px; }
+        @media (min-width: 768px) {
+            .profile-dashboard { grid-template-columns: 280px 1fr; }
+            header { flex-direction: row; justify-content: space-between; align-items: center; padding: 15px 30px; }
+            header h1 { font-size: 20px; }
+            .header-controls { width: auto; gap: 20px; }
+        }
+        
+        .profile-badge { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; text-align: center; }
+        .avatar-container { width: 80px; height: 80px; border-radius: 50%; background: #cbd5e1; margin: 0 auto 12px auto; border: 3px solid #004687; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .avatar-img-sim { width: 100%; height: 100%; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 24px; }
+        
+        .meta-card { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+        /* GRID DE ÍCONES ADAPTADO PARA TELEMÓVEL (2 colunas em telas pequenas, 4 em grandes) */
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 15px; margin-bottom: 20px; }
+        @media (min-width: 500px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 768px) { .menu-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .menu-item { background: #fff; border: 1px solid #e2e8f0; padding: 15px 8px; border-radius: 8px; text-align: center; cursor: pointer; font-size: 11px; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .menu-item .icon { font-size: 26px; margin-bottom: 6px; display: block; }
+        .leader-tag { position: absolute; top: 4px; right: 4px; background: #9333ea; color: white; font-size: 8px; padding: 1px 4px; border-radius: 6px; font-weight: bold; }
+
+        /* Tabelas com Scroll para telas pequenas */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border-radius: 6px; border: 1px solid #e2e8f0; }
+        .system-table { width: 100%; border-collapse: collapse; min-width: 450px; }
+        .system-table th { background-color: #004687; color: white; padding: 10px 8px; text-align: left; font-size: 11.5px; }
+        .system-table td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+        
+        .status-pill { padding: 3px 6px; border-radius: 8px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-normal { background-color: #dcfce7; color: #16a34a; }
+        .status-atencao { background-color: #fef3c7; color: #d97706; }
+        .status-critico { background-color: #fee2e2; color: #dc2626; }
+
+        .counter-strip { display: flex; flex-direction: column; gap: 8px; background: #0f172a; color: white; padding: 12px; border-radius: 8px; margin-top: 15px; text-align: center; font-size: 12px; font-weight: bold; }
+        @media (min-width: 480px) { .counter-strip { flex-direction: row; justify-content: space-around; } }
+        
+        .form-group { margin-bottom: 12px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 12px; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; -webkit-appearance: none; }
+        
+        .btn { background-color: #004687; color: white; padding: 12px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12.5px; width: 100%; text-align: center; }
+        @media (min-width: 480px) { .btn { width: auto; } }
+        .btn-secondary { background-color: #64748b; }
+
+        /* WORKSPACE: CHECKLIST & KANBAN (Empilhados no telemóvel) */
+        .workspace-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 10px; }
+        @media (min-width: 768px) { .workspace-grid { grid-template-columns: 1fr 2fr; } }
+        
+        .checklist-container { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; }
+        .checklist-item { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12.5px; }
+        .checklist-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        
+        /* Kanban Mobile Touch */
+        .kanban-board { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (min-width: 480px) { .kanban-board { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+        .kanban-column { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; min-height: 120px; }
+        .kanban-column h4 { font-size: 11px; text-transform: uppercase; color: #475569; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 2px solid #cbd5e1; }
+        .kanban-card { background: white; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; margin-bottom: 8px; font-size: 11.5px; line-height: 1.3; }
+        .kanban-priority { display: inline-block; font-size: 8px; padding: 1px 4px; border-radius: 3px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }
+
+        /* Fluxograma Conectado */
+        .flow-monitor { display: flex; flex-direction: column; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 10px; }
+        .flow-node { display: flex; align-items: center; background: white; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 6px; font-weight: bold; font-size: 12px; gap: 10px; }
+        .flow-node.active { border-left: 4px solid #22c55e; background: #f0fdf4; }
+        .flow-line { width: 2px; height: 12px; background: #cbd5e1; margin-left: 22px; }
+
+        /* Gráficos e Suporte */
+        .chart-container { position: relative; margin-top: 15px; height: 260px; width: 100%; }
+        .help-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 10px; }
+        @media (min-width: 600px) { .help-grid { grid-template-columns: 1fr 1fr; } }
+        .help-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; }
+
+        footer { text-align: center; padding: 12px; background-color: #0f172a; color: #94a3b8; font-size: 10px; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <div class="login-logo">⚡ FLOWFACTORY</div>
+            <div class="login-subtitle">Sistema Empresarial Interno</div>
+            
+            <div class="demo-hint">
+                <strong>🔑 Credenciais de Acesso:</strong><br>
+                • <b>Operador:</b> <code>amanda.cunha</code> | senha: <code>123</code><br>
+                • <b>Líder:</b> <code>ana.flavia</code> | senha: <code>123</code>
+            </div>
+
+            <div class="form-group">
+                <label>Registro / Usuário:</label>
+                <input type="text" id="loginUser" class="form-control" placeholder="Ex: amanda.cunha" autofocus>
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label>Senha de Acesso:</label>
+                <input type="password" id="loginPass" class="form-control" placeholder="••••••••" onkeypress="if(event.key === 'Enter') autenticarSistema()">
+            </div>
+            <button class="btn" style="width:100%;" onclick="autenticarSistema()">Entrar no Terminal</button>
+        </div>
+    </div>
+
+    <header>
+        <h1>⚡ PAINEL OPERACIONAL INTEGRADO</h1>
+        <div class="header-controls">
+            <div class="select-wrapper">
+                <select class="select-custom" id="roleSelector" onchange="alterarPerfilManualmente()">
+                    <option value="operador">🔧 Operador Logístico</option>
+                    <option value="lider">📊 Líder de Produção</option>
+                </select>
+            </div>
+            <div class="select-wrapper">
+                <select class="select-custom" id="turnoSelector" onchange="alterarTurno()">
+                    <option value="A">☀️ Turno A (Manhã)</option>
+                    <option value="B">🌤️ Turno B (Tarde)</option>
+                    <option value="C">🌙 Turno C (Noite)</option>
+                </select>
+            </div>
+            <button class="btn" style="background:#ef4444; padding:6px 10px; font-size:11px; width:auto;" onclick="logout()">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container" id="appContainer">
+
+        <div id="page-menu" class="page active">
+            
+            <div class="profile-dashboard">
+                <div class="profile-badge">
+                    <div class="avatar-container">
+                        <div class="avatar-img-sim" id="avatarColor">AC</div>
+                    </div>
+                    <h3 id="lblNomeFunc" style="font-size: 15px;">Amanda Adriana Da Cunha</h3>
+                    <p style="font-size: 10px; color: #64748b; margin-bottom: 10px; font-weight: bold;" id="lblCargoFunc">JOVEM APRENDIZ PROCESSOS ADMINISTRATIVOS</p>
+                    <div style="text-align: left; font-size: 11px; background:#f8fafc; padding:8px; border-radius:6px; border:1px solid #e2e8f0; line-height: 1.4;">
+                        <strong>ID Funcional:</strong> <span id="lblIdFunc">215038</span><br>
+                        <strong>Versão do App:</strong> 7.2.6<br>
+                        <strong>Escala:</strong> Seg a Sex
+                    </div>
+                </div>
+
+                <div class="meta-card" style="background: white; display:flex; flex-direction:column; justify-content:space-between; gap: 10px;">
+                    <div>
+                        <h3 style="font-size: 14px; color:#004687;">⏱️ Registro de Jornada Digital</h3>
+                        <div class="table-responsive">
+                            <table class="system-table">
+                                <thead>
+                                    <tr>
+                                        <th>Entrada</th>
+                                        <th>Saída Alm.</th>
+                                        <th>Retorno</th>
+                                        <th>Saída Reg.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td id="p-e1" style="color:#94a3b8; font-style:italic;">Aguardando...</td>
+                                        <td id="p-s1" style="color:#94a3b8; font-style:italic;">Aguardando...</td>
+                                        <td id="p-e2" style="color:#94a3b8; font-style:italic;">Aguardando...</td>
+                                        <td id="p-s2" style="color:#94a3b8; font-style:italic;">Aguardando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:10px; background:#0f172a; color:white; padding:10px; border-radius:6px;">
+                        <div style="text-align: center;">
+                            <span style="font-size: 9px; color:#94a3b8; display:block;">BANCO DE HORAS</span>
+                            <div style="font-size:16px; font-weight:bold; color:#34d399;">+04:25 hrs</div>
+                        </div>
+                        <button class="btn" style="background:#004687; border: 1px solid #0056b3; font-size:11px; width:100%; padding:10px;" onclick="registrarPontoSequencial()">Registrar Ponto / Solicitar HE</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-grid">
+                <div class="menu-item" onclick="navigation('page-novo-pedido')"><span class="icon">📝</span>NOVO PEDIDO</div>
+                <div class="menu-item" onclick="navigation('page-central-pedidos')"><span class="icon">📋</span>CENTRAL</div>
+                <div class="menu-item" onclick="alert('Mapa ativo em tempo real.')"><span class="icon">🗺️</span>MAPA</div>
+                <div class="menu-item" onclick="navigation('page-estoque')"><span class="icon">📦</span>ESTOQUE</div>
+                <div class="menu-item" onclick="navigation('page-ocorrencias')"><span class="icon">⚠️</span>ANOMALIA</div>
+                
+                <div class="menu-item" onclick="verificarPermissaoLider('page-relatorios')">
+                    <span class="leader-tag">Líder</span>
+                    <span class="icon">📊</span>RELATÓRIOS
+                </div>
+                
+                <div class="menu-item" onclick="navigation('page-fluxo')"><span class="icon">🔄</span>FLUXOGRAMA</div>
+                <div class="menu-item" onclick="navigation('page-suporte')"><span class="icon">📻</span>AJUDA / SUPORTE</div>
+            </div>
+
+            <div class="workspace-grid">
+                <div class="checklist-container">
+                    <h3 style="font-size:13.5px; color:#004687; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">📋 Checklist Diário</h3>
+                    <div class="checklist-item"><input type="checkbox"> <span>Conferência de EPIs</span></div>
+                    <div class="checklist-item"><input type="checkbox"> <span>Bateria dos AGVs</span></div>
+                    <div class="checklist-item"><input type="checkbox"> <span>Níveis de paletes Kanban</span></div>
+                </div>
+
+                <div class="checklist-container">
+                    <h3 style="font-size:13.5px; color:#004687; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">🚚 Quadro Kanban</h3>
+                    <div class="kanban-board">
+                        <div class="kanban-column">
+                            <h4>Pendente</h4>
+                            <div class="kanban-card"><span class="kanban-priority prio-alta">Alta</span><br>Abastecer Linha Solda</div>
+                        </div>
+                        <div class="kanban-column">
+                            <h4>Execução</h4>
+                            <div class="kanban-card"><span class="kanban-priority prio-media">Média</span><br>Doca 2: Coleta</div>
+                        </div>
+                        <div class="kanban-column">
+                            <h4>OK</h4>
+                            <div class="kanban-card" style="text-decoration:line-through; color:#94a3b8;">Inventário K1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="btnRamalContainer" style="margin-top:15px; display:none;">
+                <button class="btn" style="background:#9333ea; width:100%;" onclick="navigation('page-ramais')">📞 Ver Ramais Privados da Liderança</button>
+            </div>
+
+            <div class="counter-strip">
+                <div><strong>16</strong> EM FILA</div>
+                <div><strong>92.4%</strong> OEE DA LINHA</div>
+                <div><strong style="color:#f59e0b;">TURNO A</strong></div>
+            </div>
+        </div>
+
+        <div id="page-novo-pedido" class="page">
+            <h2>📝 Requisição de Componentes</h2>
+            <div class="form-group" style="margin-top:10px;">
+                <label>Componente:</label>
+                <select id="insumoItem" class="form-control">
+                    <option>Chapa de Aço Estampada 3mm</option>
+                    <option>Bobina de Fio de Cobre 2mm</option>
+                    <option>Fixadores Rápidos M6</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Quantidade:</label>
+                <input type="number" id="insumoQtd" class="form-control" value="25">
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="navigation('page-menu')">Voltar</button>
+                <button class="btn" style="flex:2;" onclick="salvarNovoPedido()">Confirmar Envio</button>
+            </div>
+        </div>
+
+        <div id="page-central-pedidos" class="page">
+            <h2>📋 Central de Monitoramento</h2>
+            <div class="table-responsive">
+                <table class="system-table">
+                    <thead>
+                        <tr><th>Código</th><th>Posto</th><th>Insumo</th><th>Qtd</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="tabelaCorpo">
+                        <tr><td>#FL-982</td><td>Estampagem</td><td>Chapa Aço 3mm</td><td>50</td><td><span class="status-pill status-normal">Entregue</span></td></tr>
+                        <tr><td>#FL-983</td><td>Célula Solda</td><td>Bobina Cobre 2mm</td><td>10</td><td><span class="status-pill status-atencao">Em Coleta</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:15px; width:100%;" onclick="navigation('page-menu')">Voltar ao Menu</button>
+        </div>
+
+        <div id="page-estoque" class="page">
+            <h2>📦 Status Armazenamento Kanban</h2>
+            <div class="table-responsive">
+                <table class="system-table">
+                    <thead>
+                        <tr><th>Material</th><th>Gargalo</th><th>Qtd</th><th>Condição</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Chapa Aço 3mm</td><td>100 un</td><td>320 un</td><td><span class="status-pill status-normal">Seguro</span></td></tr>
+                        <tr><td>Bobina Cobre 2mm</td><td>50 un</td><td>12 un</td><td><span class="status-pill status-critico">Urgente</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:15px; width:100%;" onclick="navigation('page-menu')">Voltar</button>
+        </div>
+
+        <div id="page-ocorrencias" class="page">
+            <h2>⚠️ Relatório de Parada de Linha (Andon)</h2>
+            <div class="form-group" style="margin-top:10px;">
+                <label>Incidente:</label>
+                <select class="form-control" id="anomaliaCat">
+                    <option>Desabastecimento de Insumos</option>
+                    <option>Falha Mecânica / Elétrica</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Detalhes:</label>
+                <textarea class="form-control" rows="3" placeholder="Insira detalhes..."></textarea>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="navigation('page-menu')">Voltar</button>
+                <button class="btn" style="background:#ef4444; flex:2;" onclick="dispararAlertaAndon()">Disparar Alerta</button>
+            </div>
+        </div>
+
+        <div id="page-fluxo" class="page">
+            <h2>🔄 Monitor de Sequenciamento</h2>
+            <div class="flow-monitor">
+                <div class="flow-node active"><span>💻</span> 1. Solicitação gerada no terminal</div>
+                <div class="flow-line"></div>
+                <div class="flow-node"><span>🤖</span> 2. Algoritmo convoca carro AGV</div>
+                <div class="flow-line"></div>
+                <div class="flow-node"><span>📦</span> 3. Almoxarifado executa a separação</div>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:15px; width:100%;" onclick="navigation('page-menu')">Voltar</button>
+        </div>
+
+        <div id="page-relatorios" class="page">
+            <h2>📊 Indicadores Gerenciais (Líder)</h2>
+            <div class="chart-container">
+                <canvas id="kpiChart"></canvas>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:20px; width:100%;" onclick="navigation('page-menu')">Voltar</button>
+        </div>
+
+        <div id="page-ramais" class="page">
+            <h2>📞 Ramais Privados da Liderança</h2>
+            <div class="table-responsive">
+                <table class="system-table">
+                    <thead>
+                        <tr><th>Setor</th><th>Líder</th><th>Ramal/Rádio</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Estampagem</td><td>Marcos</td><td>Ramal 401 / Ch 12</td><td>🟢 Online</td></tr>
+                        <tr><td>Solda</td><td>Ana Flávia</td><td>Ramal 405 / Ch 14</td><td>🟢 Online</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:15px; width:100%;" onclick="navigation('page-menu')">Voltar</button>
+        </div>
+
+        <div id="page-suporte" class="page">
+            <h2>📻 Central Unificada de Ajuda</h2>
+            <div class="help-grid">
+                <div class="help-card">
+                    <h3 style="color:#ef4444; font-size:14px; margin-bottom:8px;">🚨 Suporte Imediato</h3>
+                    <p style="font-size:12px; margin-bottom:10px; color:#475569;">Acione instantaneamente o plantão de manutenção via rádio.</p>
+                    <button class="btn" style="background:#ef4444; width:100%;" onclick="alert('🔧 Manutenção acionada via Rádio!')">Acionar Rádio</button>
+                </div>
+                <div class="help-card">
+                    <h3 style="color:#004687; font-size:14px; margin-bottom:8px;">📖 Manuais Rápidos</h3>
+                    <ul style="font-size:12px; padding-left:12px; line-height:1.6;">
+                        <li><a href="#" onclick="alert('Pressione o botão azul. O registro preencherá de forma ordenada.')">Como bater ponto?</a></li>
+                        <li><a href="#" onclick="alert('Abra Novo Pedido, escolha o insumo e envie.')">Como pedir insumos?</a></li>
+                    </ul>
+                </div>
+            </div>
+            <button class="btn btn-secondary" style="margin-top:15px; width:100%;" onclick="navigation('page-menu')">Voltar</button>
+        </div>
+
+    </div>
+
+    <footer>
+        Grand Prix SENAI 2026 • Sodecia Automotive
+    </footer>
+
+    <script>
+        let usuarioLogadoPerfil = 'operador';
+        let chartInstance = null;
+
+        function autenticarSistema() {
+            const user = document.getElementById('loginUser').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPass').value.trim();
+
+            if ((user === 'amanda.cunha' || user === 'amanda adriana da cunha' || user === 'amanda') && pass === '123') {
+                usuarioLogadoPerfil = 'operador';
+                aplicarConfiguracoesPerfil('Amanda Adriana Da Cunha', 'JOVEM APRENDIZ PROCESSOS ADMINISTRATIVOS', '215038', '#cbd5e1', 'AC');
+                document.getElementById('btnRamalContainer').style.display = 'none';
+            } else if ((user === 'ana.flavia' || user === 'ana flavia' || user === 'ana') && pass === '123') {
+                usuarioLogadoPerfil = 'lider';
+                aplicarConfiguracoesPerfil('Ana Flávia Reis', 'Líder de Produção', '109923', '#9333ea', 'AF');
+                document.getElementById('btnRamalContainer').style.display = 'block';
+            } else {
+                alert('⚠️ Acesso Negado!');
+                return;
+            }
+
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+            document.getElementById('roleSelector').value = usuarioLogadoPerfil;
+            resetarPainelPonto();
+        }
+
+        function aplicarConfiguracoesPerfil(nome, cargo, id, cor, iniciais) {
+            document.getElementById('lblNomeFunc').innerText = nome;
+            document.getElementById('lblCargoFunc').innerText = cargo;
+            document.getElementById('lblIdFunc').innerText = id;
+            const avatar = document.getElementById('avatarColor');
+            avatar.style.background = cor;
+            avatar.innerText = iniciais;
+        }
+
+        function alterarPerfilManualmente() {
+            usuarioLogadoPerfil = document.getElementById('roleSelector').value;
+            if (usuarioLogadoPerfil === 'lider') {
+                aplicarConfiguracoesPerfil('Ana Flávia Reis', 'Líder de Produção', '109923', '#9333ea', 'AF');
+                document.getElementById('btnRamalContainer').style.display = 'block';
+            } else {
+                aplicarConfiguracoesPerfil('Amanda Adriana Da Cunha', 'JOVEM APRENDIZ PROCESSOS ADMINISTRATIVOS', '215038', '#cbd5e1', 'AC');
+                document.getElementById('btnRamalContainer').style.display = 'none';
+                navigation('page-menu');
+            }
+        }
+
+        function resetarPainelPonto() {
+            ['p-e1', 'p-s1', 'p-e2', 'p-s2'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.innerText = 'Aguardando...'; el.style.color = '#94a3b8'; el.style.fontStyle = 'italic'; el.style.fontWeight = 'normal'; }
+            });
+        }
+
+        function logout() {
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('appContainer').style.display = 'none';
+            resetarPainelPonto();
+        }
+
+        function navigation(pageId) {
+            if(pageId === 'page-ramais' && usuarioLogadoPerfil !== 'lider') {
+                alert('⚠️ Acesso restrito a Líderes!');
+                return;
+            }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            if(pageId === 'page-relatorios') { renderizarGraficoLogistica(); }
+        }
+
+        function verificarPermissaoLider(pageId) {
+            if (usuarioLogadoPerfil === 'lider') { navigation(pageId); } 
+            else { alert('⚠️ Módulo restrito ao Líder.'); }
+        }
+
+        function salvarNovoPedido() {
+            const item = document.getElementById('insumoItem').value;
+            const qtd = document.getElementById('insumoQtd').value;
+            const tabela = document.getElementById('tabelaCorpo');
+            const cod = Math.floor(100 + Math.random() * 900);
+            
+            const novaLinha = document.createElement('tr');
+            novaLinha.innerHTML = `<td>#FL-${cod}</td><td>Linha Celular</td><td>${item}</td><td>${qtd}</td><td><span class="status-pill status-atencao">Em Coleta</span></td>`;
+            tabela.insertBefore(novaLinha, tabela.firstChild);
+            
+            alert('🚀 Pedido adicionado com sucesso!');
+            navigation('page-central-pedidos');
+        }
+
+        function dispararAlertaAndon() {
+            alert('🚨 Alerta ANDON enviado à supervisão com sucesso!');
+            navigation('page-menu');
+        }
+
+        function renderizarGraficoLogistica() {
+            const ctx = document.getElementById('kpiChart').getContext('2d');
+            if (chartInstance) { chartInstance.destroy(); }
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Eficiência (%)', 'Espera (min)', 'Pedidos', 'OEE (%)'],
+                    datasets: [{
+                        label: 'Kpis de Logística',
+                        data: [89.5, 11.2, 42, 92.4],
+                        backgroundColor: ['#004687', '#ef4444', '#f59e0b', '#22c55e']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function registrarPontoSequencial() {
+            const agora = new Date();
+            const hora = agora.toTimeString().split(' ')[0].substring(0, 5);
+            const colunas = ['p-e1', 'p-s1', 'p-e2', 'p-s2'];
+            let feito = false;
+
+            for (let id of colunas) {
+                const el = document.getElementById(id);
+                if (el.innerText === 'Aguardando...') {
+                    el.innerText = hora; el.style.color = '#1e293b'; el.style.fontStyle = 'normal'; el.style.fontWeight = 'bold';
+                    alert(`⏱️ Ponto batido com sucesso às ${hora}!`);
+                    feito = true; break;
+                }
+            }
+            if (!feito) { alert('Todos os pontos batidos!'); }
+        }
+
+        function alterarTurno() { alert('Filtros atualizados.'); }
+    </script>
+</body>
+</html>
